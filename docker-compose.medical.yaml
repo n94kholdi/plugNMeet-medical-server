@@ -1,0 +1,61 @@
+services:
+  redis:
+    image: redis:8.10
+    restart: unless-stopped
+
+  db:
+    image: mariadb:12.3
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: "12345"
+    volumes:
+      - medical-pnm-db:/var/lib/mysql
+      - ./sql_dump/install.sql:/docker-entrypoint-initdb.d/install.sql:ro
+
+  nats:
+    image: nats:2.15-alpine
+    restart: unless-stopped
+    command: ["-DV", "-config", "/nats-server.conf"]
+    ports:
+      - "4222:4222/tcp"
+      - "8222:8222/tcp"
+    volumes:
+      - ./nats_server_sample.conf:/nats-server.conf:ro
+      - medical-pnm-nats:/data/jetstream
+
+  livekit:
+    image: livekit/livekit-server
+    restart: unless-stopped
+    command: ["--config", "/app/livekit.yaml", "--dev"]
+    ports:
+      - "7880:7880/tcp"
+      - "7881:7881/tcp"
+      - "7882:7882/udp"
+    volumes:
+      - ./livekit_sample.yaml:/app/livekit.yaml:ro
+    depends_on:
+      - redis
+
+  plugnmeet-api:
+    image: mynaparrot/plugnmeet-server:v2.5.7
+    command: ["plugnmeet-server", "--config", "/config.yaml"]
+    restart: unless-stopped
+    ports:
+      - "9080:8080/tcp"
+    volumes:
+      - ./config_sample.yaml:/config.yaml:ro
+      - ../plugNMeet-medical-client:/app/client
+      - ./deploy/medical-client-config.js:/app/client/dist/assets/config.js:ro
+      - medical-pnm-recordings:/app/recording_files
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      - nats
+      - redis
+      - db
+      - livekit
+
+volumes:
+  medical-pnm-db:
+  medical-pnm-nats:
+  medical-pnm-recordings:
