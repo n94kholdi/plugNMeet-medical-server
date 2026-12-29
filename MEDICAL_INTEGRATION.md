@@ -85,8 +85,9 @@ segments, rolling progress, final cleaned transcript, copy, report link and Sina
 mobile bottom drawer through the upstream responsive `SidePanel`. Patients see transcription state but not transcript
 text, settings or controls.
 
-Audio source `0` is the moderator's local LiveKit microphone publication; source `1` is the remote microphone publication
-whose identity is the signed patient identity. The recorder sends the existing prefixed 16 kHz PCM protocol to
+Audio source `0` is the moderator's local LiveKit microphone publication; source `1` is the optional remote microphone
+publication whose identity is the signed patient identity (silent when the doctor records alone; attached when the
+patient joins or unmutes later). The recorder sends the existing prefixed 16 kHz PCM protocol to
 `/v1/consultations/{id}/stream`, retains ten minutes per source for resume, finalizes on doctor Stop or room disconnect,
 and uses the canonical callback/report/Sinava pipeline. plugNmeet captions and artifacts are not read.
 
